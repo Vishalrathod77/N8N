@@ -1,0 +1,136 @@
+{
+  "name": "LegalAgent",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "input"
+            }
+          ]
+        }
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=List the legal steps and requirements for setting up a business based on the following task:\n{{ $json.input }}\n",
+        "options": {
+          "systemMessage": "You are a helpful assistant. Try to give all the information about the Legal matter which the user asks in the query. Let the user know about the information in detailed."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        352
+      ],
+      "id": "2a218799-59da-4712-b963-7083f3ec1545",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        352,
+        560
+      ],
+      "id": "dc20b801-41d3-41bc-acf6-740e8555fb9e",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "NZl6CDBVuiIHOtWJ",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8ed3c7c9-579b-47ce-b312-4139ad44953e",
+              "name": "agent",
+              "value": "LegalAgent",
+              "type": "string"
+            },
+            {
+              "id": "0af6e5aa-c080-485c-859e-9abad626f3dd",
+              "name": "response",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        352
+      ],
+      "id": "e11eb1d8-0664-4282-b1c8-6636115592fe",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d7ca0267-2bae-412d-b04d-5931c4392e65",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "157f552793338e3ca636c65d5889f1e9c7b9fa4b8eb7730a2a6129eba990a240"
+  },
+  "id": "H5ShGwaTvwiqVv2J",
+  "tags": []
+}

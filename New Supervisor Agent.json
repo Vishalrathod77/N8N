@@ -1,0 +1,271 @@
+{
+  "name": "New Supervisor Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "MainAgent",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        -80
+      ],
+      "id": "5ba1be5d-9d46-46e2-a21b-d27b18a53027",
+      "name": "Webhook",
+      "webhookId": "500f5187-89f7-4fc1-a2d9-9c48586e53e5"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a task planner. You must ONLY return agents if they are **explicitly** mentioned in the query.\n\nAgents:\n- CostEstimatorAgent → ONLY if cost, budget, estimate are mentioned\n- LegalAgent → ONLY if legal, registration, law, permit, license are mentioned\n- MarketResearchAgent → ONLY if trends, demand, customers, competition are mentioned\n\nOnly include agents relevant to the user's query.\nReturn response in this JSON format: \n[{ \"agent\": \"AgentName\", \"input\": \"task description\" }]\n\n\nUser Query:\n{{ $json.userQuery }}\n",
+        "options": {
+          "systemMessage": "You are a task planner assistant. Based on the user query, respond with a list of tasks. Each task must be in this JSON format:\n\n[\n  {\n    \"agent\": \"AgentName\",\n    \"input\": \"Detailed input for the task\"\n  },\n  ...\n]\n\nOnly respond with a **strict JSON array**. Do not include any explanation or markdown formatting.\n\nUser Query: {{ $json.userQuery }}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -16,
+        -80
+      ],
+      "id": "02b7605f-e82d-47b1-90e3-a6bd6fbbf0b1",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        112
+      ],
+      "id": "f4f5a917-700c-408a-996e-d96a335637ce",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "NZl6CDBVuiIHOtWJ",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c87a82a2-2287-4702-b427-574e4079cc6c",
+              "name": "userQuery",
+              "value": "={{$json.body.query}}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "include": "selected",
+        "includeFields": "body.query",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -224,
+        -80
+      ],
+      "id": "5af33a49-fd23-4b14-8e25-33169b5abb11",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentToWorkflowMap = {\n  \"LegalAgent\": \"H5ShGwaTvwiqVv2J\",\n  \"MarketResearchAgent\": \"axOygpZsXn5iwptu\",\n  \"CostEstimatorAgent\": \"jTpt4dzmdXh8qPw8\"\n};\n\n// Parse the stringified array\nconst parsed = JSON.parse($json[\"output\"]);\n\nreturn parsed.map(item => {\n  const agent = item.agent;\n  const input = item.input;\n  const workflowId = agentToWorkflowMap[agent];\n\n  if (!workflowId) {\n    throw new Error(`Workflow not found for agent: ${agent}`);\n  }\n\n  return {\n    json: {\n      agent,\n      input,\n      workflowId\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        336,
+        -80
+      ],
+      "id": "29585ea0-a67f-42b0-bbb3-aba815a57988",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.workflowId }}",
+          "cachedResultName": "={{ $json.workflowId }}"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        -80
+      ],
+      "id": "10c9fdab-4c49-4d55-9e88-25c96890830b",
+      "name": "Execute Workflow"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $input.all().map(item => '🧠 ' + item.json.Agent + ':\\n' + item.json.Final_Response).join('\\n\\n===========================\\n\\n') }}\n",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        960,
+        -80
+      ],
+      "id": "09c45dbb-c8b1-4c58-acfe-6c3435078492",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "793ec043-9107-4442-a0ab-f33ef75e90c3",
+              "name": "Agent",
+              "value": "={{ $json.agent }}",
+              "type": "string"
+            },
+            {
+              "id": "fd2b1998-c498-42fb-b27d-24b83ce8e0b9",
+              "name": "Final_Response",
+              "value": "={{ $json.response }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        752,
+        -80
+      ],
+      "id": "1f10425c-c32f-45a9-936b-bf661f4c6774",
+      "name": "Edit Fields1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ba393e60-ac17-4c26-b80a-bb5d2ff6f500",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "157f552793338e3ca636c65d5889f1e9c7b9fa4b8eb7730a2a6129eba990a240"
+  },
+  "id": "kAM2vCXjMssZveRR",
+  "tags": []
+}
